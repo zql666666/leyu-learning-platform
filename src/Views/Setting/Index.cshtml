@@ -1,0 +1,294 @@
+﻿@{
+    ViewData["Title"] = "设置";
+}
+<div class="container mt-4">
+    <h1 class="mb-4">⚙️ 网站设置</h1>
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">导航栏设置</h5>
+        </div>
+        <div class="card-body">
+            <p>勾选需要在导航栏显示的功能:</p>
+            <div class="row g-3">
+                <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="首页" id="navHome" checked>
+                        <label class="form-check-label" for="navHome">首页</label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="刷题专区" id="navQuestion" checked>
+                        <label class="form-check-label" for="navQuestion">刷题专区</label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="学习笔记" id="navNote" checked>
+                        <label class="form-check-label" for="navNote">学习笔记</label>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="错题汇总" id="navError" checked>
+                        <label class="form-check-label" for="navError">错题汇总</label>
+                    </div>
+                </div>
+                @* <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="一起自习" id="navSelfStudy" checked>
+                        <label class="form-check-label" for="navSelfStudy">一起自习</label>
+                    </div>
+                </div> *@
+                <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="学习计划" id="navStudyPlan" checked>
+                        <label class="form-check-label" for="navStudyPlan">学习计划</label>
+                    </div>
+                </div>
+                @* <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="一起运动" id="navSport" checked>
+                        <label class="form-check-label" for="navSport">一起运动</label>
+                    </div>
+                </div> *@
+                <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="用户社区" id="navCommunity" checked>
+                        <label class="form-check-label" for="navCommunity">用户社区</label>
+                    </div>
+                </div>
+                @* <div class="col-md-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="设置" id="navSetting" checked>
+                        <label class="form-check-label" for="navSetting">设置</label>
+                    </div>
+                </div> *@
+            </div>
+        </div>
+    </div>
+    <div class="row mb-4">
+        <div class="col-md-6 mb-3">
+            <div class="card h-100">
+                <div class="card-body d-flex align-items-center justify-content-between">
+                    <h5 class="mb-0">夜间模式</h5>
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="nightModeSwitch">
+                        <label class="form-check-label" for="nightModeSwitch">开启</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6 mb-3">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h5 class="mb-0">打卡提醒</h5>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="reminderSwitch">
+                            <label class="form-check-label" for="reminderSwitch">开启</label>
+                        </div>
+                    </div>
+                    <div class="input-group">
+                        <label class="input-group-text" for="reminderTime">提醒时间</label>
+                        <input type="time" class="form-control" id="reminderTime" value="22:00">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">🎵 更换背景音乐</h5>
+        </div>
+        <div class="card-body">
+            <input type="file" class="form-control" id="musicFile" accept=".mp3,.wav,.ogg">
+            <p class="text-muted mt-2">支持上传 MP3/WAV/OGG 格式，替换全局背景音乐</p>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">📝 刷题设置</h5>
+        </div>
+        <div class="card-body">
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="questionOrder" id="orderSequence" value="sequence" checked>
+                <label class="form-check-label" for="orderSequence">顺序刷题</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="questionOrder" id="orderRandom" value="random">
+                <label class="form-check-label" for="orderRandom">随机刷题</label>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">👤 个人信息设置</h5>
+        </div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">用户名</label>
+                    <input type="text" id="newUsername" class="form-control" placeholder="不修改则留空">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">新密码</label>
+                    <input type="password" id="newPassword" class="form-control" placeholder="不修改则留空">
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label">头像上传</label>
+                    <input type="file" id="avatarFile" accept=".png,.jpg,.jpeg" class="form-control">
+                    <div class="text-muted small mt-1">支持png/jpg，点击保存后上传</div>
+                </div>
+                <div class="col-md-12">
+                    <label class="form-label text-danger">⚠️ 验证原密码（必填）</label>
+                    <input type="password" id="oldPassword" class="form-control" placeholder="请输入当前密码">
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="text-end">
+        <button class="btn btn-primary btn-lg" onclick="saveSettings()">保存设置</button>
+    </div>
+</div>
+<script>
+    window.addEventListener('load', async function () {
+        const res = await fetch("/Setting/GetUserSettings");
+        const result = await res.json();
+        if (result.success) {
+            const data = result.data;
+            document.getElementById("nightModeSwitch").checked = data.nightMode;
+            document.getElementById("reminderSwitch").checked = data.clockInReminder;
+            document.getElementById("reminderTime").value = data.reminderTime;
+            data.questionOrder === "sequence"
+                ? document.getElementById("orderSequence").checked = true
+                : document.getElementById("orderRandom").checked = true;
+            data.nightMode ? document.body.classList.add("night-mode") : document.body.classList.remove("night-mode");
+            localStorage.setItem('nightMode', data.nightMode);
+            const navMap = {
+                "首页": "navHome", "刷题专区": "navQuestion", "学习笔记": "navNote",
+                "错题汇总": "navError", "学习计划": "navStudyPlan", "用户社区": "navCommunity"
+            };
+            for (const [name, isShow] of Object.entries(data.navBarItems)) {
+                const el = document.getElementById(navMap[name]);
+                if (el) el.checked = isShow;
+            }
+        }
+        const userRes = await fetch("/Setting/GetUserInfo");
+        if (userRes.ok) {
+            const userData = await userRes.json();
+            if (userData.success) {
+                document.getElementById("newUsername").placeholder = "当前用户名：" + userData.data.username;
+            }
+        }
+    });
+    async function uploadAvatar() {
+        const file = document.getElementById("avatarFile").files[0];
+        if (!file) return alert("请选择图片");
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch("/Setting/UploadAvatar", { method: "POST", body: fd });
+        const data = await res.json();
+        alert(data.msg);
+        if (data.success) location.reload();
+    }
+    async function saveSettings() {
+        const oldPwd = document.getElementById("oldPassword").value.trim();
+        const newUsername = document.getElementById("newUsername").value.trim();
+        const newPwd = document.getElementById("newPassword").value.trim();
+        const avatarFile = document.getElementById("avatarFile").files[0];
+        const musicFile = document.getElementById("musicFile").files[0];
+        if (!oldPwd) {
+            alert("请输入原密码验证身份！");
+            document.getElementById("oldPassword").focus();
+            return;
+        }
+
+        try {
+            if (avatarFile) {
+                const fd = new FormData();
+                fd.append("file", avatarFile);
+                const res = await fetch("/Setting/UploadAvatar", {
+                    method: "POST",
+                    body: fd
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    alert("头像上传失败：" + data.msg);
+                    return;
+                }
+            }
+            if (musicFile) {
+                const fd = new FormData();
+                fd.append("file", musicFile);
+                const res = await fetch("/Setting/ImportBackgroundMusic", {
+                    method: "POST",
+                    body: fd
+                });
+                const data = await res.json();
+                if (!data.success) {
+                    alert("音乐上传失败：" + data.msg);
+                    return;
+                }
+            }
+            let userMsg = "";
+            if (newUsername || newPwd) {
+                const userRes = await fetch("/Setting/UpdateUserInfo", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        OldPassword: oldPwd,
+                        NewUsername: newUsername,
+                        NewPassword: newPwd
+                    })
+                });
+                const userResult = await userRes.json();
+                if (!userResult.success) {
+                    alert(userResult.msg);
+                    return;
+                }
+                userMsg = userResult.msg;
+            }
+            const navBarItems = {
+                "首页": document.getElementById("navHome").checked,
+                "刷题专区": document.getElementById("navQuestion").checked,
+                "学习笔记": document.getElementById("navNote").checked,
+                "错题汇总": document.getElementById("navError").checked,
+                "学习计划": document.getElementById("navStudyPlan").checked,
+                "用户社区": document.getElementById("navCommunity").checked
+            };
+            const settings = {
+                NightMode: document.getElementById("nightModeSwitch").checked,
+                ClockInReminder: document.getElementById("reminderSwitch").checked,
+                ReminderTime: document.getElementById("reminderTime").value,
+                QuestionOrder: document.querySelector('input[name="questionOrder"]:checked').value,
+                NavBarItems: navBarItems
+            };
+
+            const settingRes = await fetch("/Setting/SaveSettings", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(settings)
+            });
+            const settingResult = await settingRes.json();
+            alert("✅ 所有设置保存成功！\n" + settingResult.msg + (userMsg ? "\n" + userMsg : ""));
+            localStorage.setItem('nightMode', settings.NightMode);
+            location.reload();
+        } catch (err) {
+            alert("保存失败：" + err.message);
+        }
+    }
+    document.getElementById("nightModeSwitch").addEventListener("change", function () {
+        this.checked ? document.body.classList.add("night-mode") : document.body.classList.remove("night-mode");
+        localStorage.setItem('nightMode', this.checked);
+    });
+    async function changeBackgroundMusic() {
+        const file = document.getElementById("musicFile").files[0];
+        if (!file) return alert("请选择音乐文件");
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch("/Setting/ImportBackgroundMusic", { method: "POST", body: fd });
+        const result = await res.json();
+        alert(result.msg);
+    }
+</script>

@@ -1,0 +1,407 @@
+﻿<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - 学习网站</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+    <style>
+        .chat-box {
+            height: 400px;
+            overflow-y: auto;
+            border: 1px solid #eee;
+            padding: 15px;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+
+        .chat-message {
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            border-radius: 15px;
+            max-width: 75%;
+        }
+
+        .user-message {
+            background: #0d6efd;
+            color: white;
+            margin-left: auto;
+        }
+
+        .ai-message {
+            background: #e9ecef;
+            color: #333;
+        }
+
+        .music-control {
+            position: fixed;
+            bottom: 90px;
+            right: 30px;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #0d6efd;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 9998;
+            transition: all 0.3s;
+        }
+
+            .music-control:hover {
+                background: #0a58ca;
+                transform: scale(1.1);
+            }
+
+        .music-playing i::before {
+            content: "\f8a9";
+        }
+        body.night-mode {
+            background-color: #121212 !important;
+            color: #ffffff !important;
+        }
+        body.night-mode .card,
+        body.night-mode .modal-content,
+        body.night-mode .container {
+            background-color: #1e1e1e !important;
+            color: #ffffff !important;
+        }
+        body.night-mode .card-header {
+            background-color: #0a53be !important;
+            color: #fff !important;
+        }
+        body.night-mode .form-control,
+        body.night-mode .form-select {
+            background-color: #2d2d2d !important;
+            color: #fff !important;
+            border-color: #444 !important;
+        }
+        body.night-mode .list-group-item {
+            background-color: #1e1e1e !important;
+            color: #fff !important;
+        }
+        body.night-mode .text-muted {
+            color: #ccc !important;
+        }
+        body.night-mode .folder-item,
+        body.night-mode .note-file-item {
+            background-color: #1e1e1e !important;
+            color: #fff !important;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-light px-4" style="background-color: #FFFFE0 !important;">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-action="Index" asp-controller="Home">📚 乐语助人学习智慧平台</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="menu">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-action="Index" asp-controller="Home">首页</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-action="Index" asp-controller="Question">刷题专区</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-action="Index" asp-controller="Note">学习笔记</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-action="Index" asp-controller="ErrorQuestion">错题汇总</a>
+                        </li>
+                        @* <li class="nav-item">
+                            <a class="nav-link" asp-action="Index" asp-controller="SelfStudy">一起自习</a>
+                        </li> *@
+                        <li class="nav-item">
+                            <a class="nav-link" asp-action="Index" asp-controller="StudyPlan">学习计划</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-action="Index" asp-controller="Community">用户社区</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-action="Index" asp-controller="Setting">设置</a>
+                        </li>
+                    </ul>
+                    <div class="d-flex align-items-center gap-2">
+                        @{
+                            var loginUser = Context.Session.GetString("Username");
+                            var isLogin = !string.IsNullOrEmpty(loginUser);
+                            var avatar = Context.Session.GetString("AvatarUrl") ?? "/images/0.png";
+                        }
+
+                        @if (!isLogin)
+                        {
+                            <a asp-action="Login" asp-controller="Account" class="text-white text-decoration-none">
+                                <img src="@avatar" class="rounded-circle" width="32" height="32" style="border:2px solid white;">
+                                <span class="text-white fw-bold" style="color: grey !important;">游客</span>
+                            </a>
+                        }
+                        else
+                        {
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="@avatar" class="rounded-circle" width="32" height="32" style="border:2px solid white;">
+                                <span class="text-white fw-bold" style="color: grey !important;">@loginUser</span>
+                                <a asp-action="Logout" asp-controller="Account" class="text-white small" style="color: grey !important;">退出</a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+    @{
+        bool isHomePage = ViewContext.RouteData.Values["controller"]?.ToString() == "Home" && ViewContext.RouteData.Values["action"]?.ToString() == "Index";
+    }
+    <main class="@(isHomePage ? "p-0 m-0 overflow-hidden" : "container mt-4 mb-5")"
+          style="@(isHomePage ? "height: calc(100vh - 66px); width:100%;" : "")">
+        @RenderBody()
+    </main>
+
+    <div id="AIchat"
+         draggable="true"
+         data-bs-toggle="modal"
+         data-bs-target="#AIChatModal"
+         style="
+                position: fixed;
+                bottom: 30px; right: 30px;
+                width: 50px; height: 50px;
+                cursor: move;
+                z-index: 9999;
+                border-radius: 50%;
+                overflow: hidden;
+               ">
+        <img src="/images/AIchat.png" alt="快捷图标" width="50" height="50">
+    </div>
+    <div class="modal fade" id="AIChatModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">🤖 AI学习助手</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="关闭"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="chat-box d-flex flex-column gap-2" id="chatContent">
+                        <div class="chat-message ai-message">你好！我是你的AI学习助手，有什么可以帮你？</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <div class="input-group w-100">
+                        <input type="text" id="chatInput" class="form-control" placeholder="输入你的问题...">
+                        <button class="btn btn-primary" onclick="sendMessage()">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <audio id="bgm" loop preload="auto"></audio>
+    <div class="music-control" id="musicBtn">
+        <i class="bi bi-music-note-beamed"></i>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const AI_CONFIG = {
+            llmUrl: "/api/ai/chat"
+        };
+        let chatHistory = [
+            { role: "assistant", content: "你好！我是你的AI学习助手，有什么可以帮你？" }
+        ];
+        let isRequesting = false;
+        const AIchat = document.getElementById('AIchat');
+        let offsetX, offsetY;
+        AIchat.addEventListener('dragstart', function (e) {
+            offsetX = e.clientX - this.getBoundingClientRect().left;
+            offsetY = e.clientY - this.getBoundingClientRect().top;
+        });
+        AIchat.addEventListener('dragend', function (e) {
+            this.style.left = (e.clientX - offsetX) + 'px';
+            this.style.top = (e.clientY - offsetY) + 'px';
+            this.style.bottom = 'auto';
+            this.style.right = 'auto';
+        });
+                async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const content = document.getElementById('chatContent');
+            const text = input.value.trim();
+            if (isRequesting || !text) return;
+            isRequesting = true;
+
+            try {
+                content.innerHTML += `<div class="chat-message user-message">${text}</div>`;
+                chatHistory.push({ role: "user", content: text });
+                input.value = '';
+                content.scrollTop = content.scrollHeight;
+                const loadingId = 'loading-' + Date.now();
+                content.innerHTML += `<div id="${loadingId}" class="chat-message ai-message">🤔 正在思考中...</div>`;
+                content.scrollTop = content.scrollHeight;
+                const res = await fetch(AI_CONFIG.llmUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ messages: chatHistory })
+                });
+                if (!res.ok) {
+                    const errorText = await res.text();
+                    console.error("API返回非200:", errorText);
+                    throw new Error(`API错误：${res.status}`);
+                }
+
+                const data = await res.json();
+                document.getElementById(loadingId)?.remove();
+                const aiReply = data.choices?.[0]?.message?.content || "AI未返回内容";
+                content.innerHTML += `<div class="chat-message ai-message">${aiReply}</div>`;
+                chatHistory.push({ role: "assistant", content: aiReply });
+            } catch (err) {
+                console.error("AI聊天异常:", err);
+                const loading = document.querySelector('[id^="loading-"]');
+                if (loading) loading.remove();
+                content.innerHTML += `<div class="chat-message ai-message text-danger">❌ 出错：${err.message}</div>`;
+            } finally {
+                isRequesting = false;
+            }
+        }
+
+        document.getElementById('chatInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') sendMessage();
+        });
+        const audio = document.getElementById('bgm');
+        const btn = document.getElementById('musicBtn');
+        audio.loop = true;
+        let isMusicLoaded = false;
+        let lastTime = parseFloat(localStorage.getItem('bgmTime')) || 0;
+        let shouldResume = localStorage.getItem('bgmPlaying') === 'true';
+        async function initMusic() {
+            try {
+                const res = await fetch("/Setting/GetUserSettings");
+                const result = await res.json();
+                if (result.success && result.data.musicPath) {
+                    audio.src = result.data.musicPath;
+                } else {
+                    audio.src = "/music/2.mp3";
+                }
+            } catch (e) {
+                audio.src = "/music/2.mp3";
+            }
+            audio.addEventListener('canplaythrough', () => {
+                audio.currentTime = lastTime;
+                isMusicLoaded = true;
+                if (shouldResume) {
+                    audio.play().catch(() => {});
+                    btn.classList.add('music-playing');
+                }
+            }, { once: true });
+        }
+        initMusic();
+        btn.onclick = function () {
+            if (!isMusicLoaded) return;
+            if (audio.paused) {
+                audio.play();
+                btn.classList.add('music-playing');
+                localStorage.setItem('bgmPlaying', 'true');
+            } else {
+                audio.pause();
+                btn.classList.remove('music-playing');
+                localStorage.setItem('bgmPlaying', 'false');
+            }
+        };
+        setInterval(() => {
+            if (!audio.paused) {
+                localStorage.setItem('bgmTime', audio.currentTime);
+            }
+        }, 500);
+        window.addEventListener('beforeunload', () => {
+            localStorage.setItem('bgmTime', audio.currentTime);
+        });
+        window.addEventListener('pageshow', () => {
+            shouldResume = localStorage.getItem('bgmPlaying') === 'true';
+        });
+        async function loadNavBar() {
+            try {
+                const res = await fetch("/Setting/GetUserSettings");
+                const result = await res.json();
+                if (!result.success) return;
+
+                const navItems = result.data.navBarItems;
+                const navMap = {
+                    "首页": "navHome",
+                    "刷题专区": "navQuestion",
+                    "学习笔记": "navNote",
+                    "错题汇总": "navError",
+                    "一起自习": "navSelfStudy",
+                    "学习计划": "navStudyPlan",
+                    "用户社区": "navCommunity",
+                    "设置": "navSetting"
+                };
+                document.querySelectorAll(".navbar-nav .nav-item").forEach(item => {
+                    const link = item.querySelector("a");
+                    const name = link?.innerText.trim();
+                    if (name && navMap[name]) {
+                        item.style.display = navItems[name] ? "block" : "none";
+                    }
+                });
+            } catch (err) {
+                console.error("导航栏加载失败", err);
+            }
+        }
+        window.addEventListener("load", loadNavBar);
+        document.addEventListener('DOMContentLoaded', function () {
+            const isNight = localStorage.getItem('nightMode') === 'true';
+            if (isNight) {
+                document.body.classList.add('night-mode');
+            } else {
+                document.body.classList.remove('night-mode');
+            }
+        });
+        const OLD_TIMER_KEY = 'wordReminderTimerId';
+        const oldTimerId = localStorage.getItem(OLD_TIMER_KEY);
+        if (oldTimerId) clearInterval(parseInt(oldTimerId));
+        const STORAGE_KEYS = {
+            LAST_DATE: 'wordReminderLastDate', 
+            LAST_MINUTE: 'wordReminderLastMinute'
+        };
+        async function checkWordReminder() {
+            try {
+                const res = await fetch("/Setting/GetUserSettings");
+                const result = await res.json();
+                if (!result.success) return;
+
+                const { clockInReminder, reminderTime } = result.data;
+                if (!clockInReminder) return;
+                const now = new Date();
+                const currentDate = now.toISOString().split('T')[0];
+                const currentMinute = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}`;
+                const lastDate = localStorage.getItem(STORAGE_KEYS.LAST_DATE) || '';
+                const lastMinute = localStorage.getItem(STORAGE_KEYS.LAST_MINUTE) || '';
+                if (currentDate !== lastDate) {
+                    localStorage.setItem(STORAGE_KEYS.LAST_DATE, currentDate);
+                    localStorage.setItem(STORAGE_KEYS.LAST_MINUTE, '');
+                }
+                if (currentMinute === reminderTime && currentMinute !== lastMinute) {
+                    localStorage.setItem(STORAGE_KEYS.LAST_MINUTE, currentMinute);
+                    setTimeout(() => {
+                        if(confirm("🔔 单词打卡提醒！\n该完成今日学习打卡啦~")){
+                            window.location.href = "/StudyPlan";
+                        }
+                    }, 100);
+                }
+                // console.log("⏰ 提醒检查",
+                //     "当前时间:", currentMinute,
+                //     "设置时间:", reminderTime,
+                //     "上次提醒:", lastMinute,
+                //     "开关:", clockInReminder);
+
+            } catch (err) {
+                console.error("提醒检查异常:", err);
+            }
+        }
+        window.addEventListener('load', checkWordReminder);
+        const timerId = setInterval(checkWordReminder, 60000);
+        localStorage.setItem(OLD_TIMER_KEY, timerId.toString());
+    </script>
+</body>
+</html>

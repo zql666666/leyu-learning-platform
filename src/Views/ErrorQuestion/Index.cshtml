@@ -1,0 +1,159 @@
+﻿@{
+    ViewData["Title"] = "我的错题汇总";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var errorList = Model as List<ErrorQuestion>;
+    var groupedErrors = errorList?.GroupBy(x => x.Category).ToList() ?? new List<IGrouping<string, ErrorQuestion>>();
+    var allCategories = groupedErrors.Select(g => g.Key).ToList();
+}
+<style>
+    .category-item {
+        cursor: pointer;
+        padding: 8px 12px;
+        border-radius: 4px;
+        margin: 4px 0;
+    }
+
+        .category-item:hover {
+            background: #f0f0f0;
+        }
+
+        .category-item.active {
+            background: #0d6efd;
+            color: white;
+        }
+
+    .category-main-title {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #0d6efd;
+        margin: 25px 0 15px 0;
+        padding-bottom: 8px;
+        border-bottom: 2px solid #0d6efd;
+    }
+
+    .error-card {
+        position: relative;
+        padding-bottom: 50px !important;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white text-center">
+                    <h5 class="mb-0">📚 错题分类</h5>
+                </div>
+                <div class="card-body" style="max-height: 80vh; overflow-y: auto;">
+                    @if (allCategories.Any())
+                    {
+                        @foreach (var cate in allCategories)
+                        {
+                            <div class="category-item" onclick="filterCategory('@cate')">@cate</div>
+                        }
+                    }
+                    <button class="btn btn-primary w-100 mt-3" onclick="filterCategory('all')">
+                        显示全部
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <h2 class="text-primary mb-4">✏️ 我的错题汇总</h2>
+
+            @if (!ViewData["IsLogin"].Equals(true) || (errorList?.Any() != true))
+            {
+                <div class="alert alert-info">暂无错题~</div>
+                return;
+            }
+
+            <div id="errorContainer">
+                @foreach (var group in groupedErrors)
+                {
+                    <div class="category-main-title" data-cate="@group.Key">@group.Key</div>
+
+                    @foreach (var item in group)
+                    {
+                        <div class="card mb-3 error-card" data-id="@item.Id" data-cate="@item.Category">
+                            <div class="card-body">
+                                <h5 class="fw-bold">@Html.Raw(item.Title)</h5>
+                                <p class="mt-2">
+                                    <span class="badge bg-secondary">@item.Type</span>
+                                    <strong> 答案：</strong>@Html.Raw(item.Answer)
+                                </p>
+                                @if (!string.IsNullOrEmpty(item.Analysis))
+                                {
+                                    <p class="text-muted mt-2"><strong>解析：</strong>@Html.Raw(item.Analysis)</p>
+                                }
+                                <button class="btn btn-danger btn-sm position-absolute bottom-0 end-0 m-2 delete-btn">
+                                    🗑️ 删除此题
+                                </button>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function cleanDuplicate() {
+        fetch('/ErrorQuestion/CleanDuplicate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            alert(data.msg);
+            window.location.reload();
+        })
+    }
+    function filterCategory(category) {
+        const allCards = document.querySelectorAll('.error-card');
+        const allTitles = document.querySelectorAll('.category-main-title');
+        const allCateItems = document.querySelectorAll('.category-item');
+
+        allCateItems.forEach(c => c.classList.remove('active'));
+        allTitles.forEach(t => t.style.display = 'block');
+        allCards.forEach(c => c.style.display = 'block');
+
+        if (category === 'all') return;
+        allTitles.forEach(title => {
+            if (title.dataset.cate !== category) title.style.display = 'none';
+        });
+        allCards.forEach(card => {
+            if (card.dataset.cate !== category) card.style.display = 'none';
+        });
+        allCateItems.forEach(item => {
+            if(item.innerText.trim() === category) item.classList.add('active');
+        });
+    }
+
+    document.addEventListener('click', async function(e) {
+        const deleteBtn = e.target.closest('.delete-btn');
+        if (!deleteBtn) return;
+
+        const errorCard = deleteBtn.closest('.error-card');
+        const id = parseInt(errorCard.dataset.id);
+
+        if (!confirm("确定要删除这道错题吗？")) return;
+
+        try {
+            const res = await fetch('/ErrorQuestion/Delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(id)
+            });
+
+            const result = await res.json();
+            alert(result.msg);
+            if (result.success) {
+                window.location.reload();
+            }
+        } catch (err) {
+            alert("删除请求失败：" + err.message);
+        }
+    });
+</script>

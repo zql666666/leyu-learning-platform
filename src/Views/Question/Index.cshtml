@@ -1,0 +1,612 @@
+﻿@using LearnWebsiteHUNNU2024TX.Models
+@model TreeNode
+@{
+    ViewBag.Title = "题库答题系统";
+    Layout = "_Layout";
+    var nightMode = Context.Session.GetInt32("NightMode") ?? 0;
+    var pageMode = nightMode == 1 ? "mode-dark" : "mode-light";
+}
+<div class="modal fade" id="categoryModal" tabindex="-1" aria-labelledby="categoryModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content shadow-sm">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="categoryModalLabel">📝 题目分类设置</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="categoryInput" class="form-label">请输入题目分类（格式：一级标题|二级标题|三级标题）</label>
+                    <div class="form-text mb-2">例如：计算机|编程|C#</div>
+                    <input type="text" class="form-control" id="categoryInput" placeholder="输入分类">
+                    <div id="categoryError" class="text-danger d-none mt-2 small"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="confirmCategoryBtn">确定</button>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content shadow-sm">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">🗑️ 删除题库</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="deleteInput" class="form-label">请输入要删除的题库分类</label>
+                    <div class="form-text mb-2">例如：其他知识|权益知识</div>
+                    <input type="text" class="form-control" id="deleteInput" placeholder="输入删除分类">
+                    <div id="deleteError" class="text-danger d-none mt-2 small"></div>
+                    <div class="text-warning small mt-2">⚠️ 警告：删除后无法恢复！</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">确认删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<input type="file" id="wordFile" accept=".docx,.doc" style="display: none;">
+<div class="container-fluid mt-3">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">📚 题库列表</h5>
+                </div>
+                <div class="card-body p-0" style="max-height:70vh; overflow-y:auto;">
+                    <ul class="list-group list-group-flush">
+                        <partial name="_RenderTreeNode" model="(Model, 0)" />
+                    </ul>
+                </div>
+            </div>
+            <div class="mt-3">
+                <button class="btn btn-success w-100" id="addBtn">➕ 添加内容</button>
+                <button class="btn btn-danger w-100 mt-2" id="deleteBtn">🗑️ 删除题库</button>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">📝 答题区域</h5>
+                    <span id="qCount" class="badge bg-light text-dark">未选择题目</span>
+                </div>
+
+                <div class="card-body" id="questionContainer">
+                    <div id="emptyTip" class="text-center text-muted py-5">
+                        <h5>请点击左侧最后一级分类开始答题</h5>
+                    </div>
+
+                    <div id="answerArea" class="d-none">
+                        <div class="mb-4">
+                            <h5 id="qTitle" class="fw-bold"></h5>
+                            <p class="text-primary small" id="qType"></p>
+                        </div>
+
+                        <div id="inputArea" class="mb-4 border p-3 rounded"></div>
+
+                        <div class="d-flex gap-2 mb-4">
+                            <button id="prevBtn" class="btn btn-outline-secondary" disabled>上一题</button>
+                            <button id="submitBtn" class="btn btn-primary" disabled>提交答案</button>
+                            <button id="nextBtn" class="btn btn-outline-secondary" disabled>下一题</button>
+                            <div class="ms-auto d-flex gap-2">
+                                <input type="text" id="jumpInput"
+                                       class="form-control form-control-sm"
+                                       style="width:70px" placeholder="题号" min="1" step="1">
+                                <button id="jumpBtn" class="btn btn-sm btn-outline-primary">跳转</button>
+                            </div>
+                        </div>
+
+                        <div id="resultArea" class="d-none border p-3 rounded mt-4">
+                            <h6 id="resultText" class="fw-bold"></h6>
+                            <p id="userAnswerText" class="mt-2"><strong>你的回答：</strong><span id="userAns"></span></p>
+                            <p class="mt-2"><strong>正确答案：</strong><span id="correctAns"></span></p>
+                            <p><strong>解析：</strong><span id="qAnalysis"></span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .leaf-node {
+        cursor: pointer;
+    }
+
+    html.mode-light .leaf-node:hover {
+        background: #f8f9fa;
+    }
+
+    html.mode-light .leaf-node.active {
+        background: #e9f5ff;
+        border-left: 3px solid #0d6efd;
+        color: #000000;
+    }
+
+    html.mode-dark .leaf-node:hover {
+        background: #2d2d2d;
+    }
+
+    html.mode-dark .leaf-node.active {
+        background: #3a3a3a;
+        border-left: 3px solid #0d6efd;
+        color: #ffffff;
+    }
+
+    .option-item {
+        padding: 8px 12px;
+        border: 1px solid #ddd;
+        border-radius: 6px;
+        margin-bottom: 8px;
+        cursor: pointer;
+    }
+
+    html.mode-light .leaf-node:hover {
+        background: #f8f9fa;
+    }
+
+    html.mode-dark .leaf-node:hover {
+        background: #2d2d2d;
+    }
+
+    .option-item.selected {
+        background: #0d6efd;
+        color: white;
+        border-color: #0d6efd;
+    }
+
+    .list-group-item {
+        border: none;
+    }
+</style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+<script src="https://cdn.jsdelivr.net/npm/mammoth@1.4.18/mammoth.browser.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', async function () {
+        let questionList = [];
+        let randomizedQuestionList = [];
+        let currentIndex = 0;
+        let total = 0;
+        let importCategory = "";
+        let isRandom = false;
+
+        const categoryModal = new bootstrap.Modal(document.getElementById('categoryModal'));
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+        const wordFileInput = document.getElementById('wordFile');
+        window.onerror = function () { return true; };
+        await loadQuestionSettings();
+        async function loadQuestionSettings() {
+            try {
+                const res = await fetch("/Setting/GetUserSettings");
+                const result = await res.json();
+                if (result.success) {
+                    isRandom = result.data.questionOrder === "random";
+                }
+            } catch (e) {
+                isRandom = false;
+            }
+        }
+
+        document.getElementById('addBtn').onclick = function () {
+            document.getElementById('categoryInput').value = "";
+            document.getElementById('categoryError').classList.add('d-none');
+            categoryModal.show();
+        };
+        document.getElementById('confirmCategoryBtn').onclick = function () {
+            const input = document.getElementById('categoryInput');
+            const category = input.value.trim();
+            const errorEl = document.getElementById('categoryError');
+            if (!category) {
+                errorEl.textContent = "分类不能为空！";
+                errorEl.classList.remove('d-none');
+                return;
+            }
+            const formatReg = /^[^|]+(\|[^|]+){0,2}$/;
+            if (!formatReg.test(category)) {
+                errorEl.textContent = "格式错误！例：一级|二级|三级";
+                errorEl.classList.remove('d-none');
+                return;
+            }
+            importCategory = category;
+            categoryModal.hide();
+            setTimeout(() => {
+                wordFileInput.click();
+            }, 500);
+        };
+        document.getElementById('deleteBtn').onclick = function () {
+            document.getElementById('deleteInput').value = "";
+            document.getElementById('deleteError').classList.add('d-none');
+            deleteModal.show();
+        };
+        document.getElementById('confirmDeleteBtn').onclick = async function () {
+            const input = document.getElementById('deleteInput');
+            const category = input.value.trim();
+            const errorEl = document.getElementById('deleteError');
+            const formatReg = /^[^|]+(\|[^|]+){0,2}$/;
+
+            if (!category) {
+                errorEl.textContent = "删除分类不能为空！";
+                errorEl.classList.remove('d-none');
+                return;
+            }
+            if (!formatReg.test(category)) {
+                errorEl.textContent = "格式错误！例：其他知识|权益知识";
+                errorEl.classList.remove('d-none');
+                return;
+            }
+
+            if (!confirm("确定要删除该分类下所有题目吗？\n删除后无法恢复！")) {
+                return;
+            }
+
+            try {
+                const res = await fetch('/Question/DeleteQuestions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ category: category })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    alert("删除成功！");
+                    deleteModal.hide();
+                    location.reload();
+                } else {
+                    alert("删除失败：" + data.msg);
+                }
+            } catch (err) {
+                alert("删除请求失败！");
+            }
+        };
+        wordFileInput.addEventListener('change', async function (e) {
+            try {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const fileName = file.name.toLowerCase();
+                if (!fileName.endsWith('.docx')) {
+                    if (fileName.endsWith('.doc')) {
+                        alert("仅支持 .docx 格式！\n请打开 Word → 另存为 → 选择 .docx 格式");
+                    } else {
+                        alert(`仅支持 .docx 格式Word文件！\n你的文件实际是：${file.name}`);
+                    }
+                    this.value = "";
+                    return;
+                }
+                const arrayBuffer = await file.arrayBuffer();
+                const result = await mammoth.extractRawText({ arrayBuffer });
+                const text = result.value
+                    .replace(/\r\n/g, '\n')
+                    .replace(/\r/g, '\n')
+                    .replace(/\n{3,}/g, '\n\n')
+                    .trim();
+                if (!text) { alert("文件内容为空！"); return; }
+
+                const questions = parseQuestions(text, importCategory);
+                if (questions.length === 0) { alert("未识别到有效题目！"); return; }
+                const res = await fetch('/Question/AddQuestions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(questions)
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    alert(`导入成功！共 ${questions.length} 道题`);
+                    location.reload();
+                } else {
+                    alert("导入失败：" + data.msg);
+                }
+            } catch (err) {
+                console.error("解析错误：", err);
+                alert("文件解析失败，请检查文件格式！");
+            } finally {
+                this.value = "";
+            }
+        });
+        function parseQuestions(text, category) {
+            const questions = [];
+            const regex = /(\d+、)/g;
+            const matches = [...text.matchAll(regex)];
+
+            for (let i = 0; i < matches.length; i++) {
+                const start = matches[i].index;
+                const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+                let questionBlock = text.slice(start, end).trim();
+
+                let analysis = "无";
+                const parseSplit = questionBlock.split(/\|(.+?)\|/);
+                if (parseSplit.length >= 2) {
+                    questionBlock = parseSplit[0].trim();
+                    analysis = parseSplit[1].trim();
+                }
+                parseOne(questionBlock, analysis, questions, category);
+            }
+            return questions;
+        }
+        function parseOne(questionBlock, analysis, list, category) {
+            try {
+                let answer = "无";
+                let tempAnswer = "";
+                let bracketCount = 0;
+                let allAnswers = [];
+                for (let char of questionBlock) {
+                    if (char === '（' || char === '(') {
+                        bracketCount++;
+                        tempAnswer += char;
+                    }
+                    else if (char === '）' || char === ')') {
+                        bracketCount--;
+                        tempAnswer += char;
+                        if (bracketCount === 0) {
+                            allAnswers.push(tempAnswer);
+                            tempAnswer = "";
+                        }
+                    }
+                    else if (bracketCount > 0) {
+                        tempAnswer += char;
+                    }
+                }
+                if (allAnswers.length > 0) {
+                    let full = allAnswers.at(-1);
+                    answer = full.slice(1, -1).trim();
+                }
+
+                let title = questionBlock
+                    .replace(/[（(][\s\S]*?[）)]/g, "")
+                    .replace(/^\d+、\s*/, "")
+                    .trim();
+                for (let answer of allAnswers.slice(0, -1)) {
+                    title += answer;
+                }
+                fetch('/Question/LogConsole', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        题目: title,
+                        原始题目: questionBlock,
+                        识别到的所有答案: allAnswers,
+                        最终答案: answer,
+                        答案长度: answer.length
+                    })
+                }).catch(err => { });
+                const judge = { "√": "正确", "×": "错误", "x": "错误", "X": "错误" };
+                let type = "填空题";
+
+                if (judge[answer]) {
+                    type = "判断题";
+                    answer = judge[answer];
+                } else if (/^[A-Z]$/.test(answer)) {
+                    type = "单选题";
+                } else if (/^[A-Z]+$/.test(answer)) {
+                    type = "多选题";
+                } else if (answer === "无") {
+                    type = "简答题";
+                }
+
+                list.push({
+                    title,
+                    answer,
+                    analysis,
+                    type,
+                    category,
+                    imagePath: "",
+                    audioPath: ""
+                });
+                console.log("答案长度：", answer.length, "最终答案：", answer);
+            } catch { }
+        }
+
+        document.addEventListener('click', function (e) {
+            const leaf = e.target.closest('.leaf-node');
+            if (!leaf) return;
+
+            document.querySelectorAll('.leaf-node').forEach(x => x.classList.remove('active'));
+            leaf.classList.add('active');
+
+            try {
+                questionList = JSON.parse(leaf.dataset.questions);
+                if (isRandom) {
+                    randomizedQuestionList = [...questionList].sort(() => Math.random() - 0.5);
+                } else {
+                    randomizedQuestionList = [...questionList];
+                }
+
+                currentIndex = 0;
+                total = randomizedQuestionList.length;
+
+                if (total === 0) {
+                    document.getElementById("emptyTip").classList.remove("d-none");
+                    document.getElementById("answerArea").classList.add("d-none");
+                    return;
+                }
+
+                document.getElementById("emptyTip").classList.add("d-none");
+                document.getElementById("answerArea").classList.remove("d-none");
+                render();
+            } catch { }
+        });
+        function render() {
+            const q = randomizedQuestionList[currentIndex];
+            document.getElementById('qTitle').innerHTML = q.title.replace(/\n/g, '<br>');
+            document.getElementById('qType').textContent = "题型：" + q.type;
+            document.getElementById('qCount').textContent = `第${currentIndex + 1}题 / 共${total}题`;
+
+            document.getElementById('resultArea').classList.add('d-none');
+            document.getElementById('inputArea').innerHTML = "";
+            document.getElementById('submitBtn').disabled = false;
+            document.getElementById('prevBtn').disabled = currentIndex === 0;
+            document.getElementById('nextBtn').disabled = currentIndex === total - 1;
+
+            if (q.type.includes("判断") || q.type.includes("单选") || q.type.includes("多选")) {
+                renderChoice(q);
+            } else {
+                document.getElementById('inputArea').innerHTML = `<textarea class="form-control" rows="4"></textarea>`;
+            }
+        }
+
+        function renderChoice(q) {
+            let opts;
+            if (q.type.includes("判断")) {
+                opts = ["正确", "错误"];
+            } else {
+                const m = [...q.title.matchAll(/([A-Z])、/g)];
+                opts = m.length ? m.map(i => i[1]) : ["A", "B", "C", "D"];
+            }
+
+            document.getElementById('inputArea').innerHTML = opts.map(o =>
+                `<div class="option-item" data-val="${o}">${o}</div>`
+            ).join("");
+
+            document.querySelectorAll('.option-item').forEach(item => {
+                item.onclick = () => {
+                    if (!q.type.includes("多选"))
+                        document.querySelectorAll('.option-item').forEach(i => i.classList.remove('selected'));
+                    item.classList.toggle('selected');
+                    //document.getElementById('submitBtn').disabled = false;
+                };
+            });
+        }
+
+        let isAdding = false;
+        const submitBtn = document.getElementById('submitBtn');
+        submitBtn.onclick = async function () {
+            if (isAdding) return;
+            isAdding = true;
+            submitBtn.disabled = true;
+
+            try {
+                const q = randomizedQuestionList[currentIndex];
+                let user = "";
+
+                if (q.type.includes("判断") || q.type.includes("单选") || q.type.includes("多选")) {
+                    document.querySelectorAll('.option-item.selected').forEach(i => user += i.dataset.val);
+                } else {
+                    user = document.querySelector('textarea')?.value.trim() || "";
+                }
+
+                if (!user) {
+                    alert("请输入答案");
+                    submitBtn.disabled = false;
+                    isAdding = false;
+                    return;
+                }
+
+                const response = await fetch('/Question/SubmitAnswer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        Title: q.title,
+                        Answer: q.answer,
+                        userAnswer: user,
+                        Analysis: q.analysis,
+                        Type: q.type,
+                        Category: q.category
+                    })
+                });
+                const result = await response.json();
+
+                document.getElementById('userAns').textContent = user;
+                document.getElementById('correctAns').textContent = q.answer || "";
+                document.getElementById('qAnalysis').innerHTML = (q.analysis || "").replace(/\n/g, '<br>');
+                document.getElementById('resultArea').classList.remove('d-none');
+
+                if (result.isCorrect) {
+                    document.getElementById('resultText').textContent = "✅ 回答正确";
+                    document.getElementById('resultText').className = "fw-bold text-success";
+                    fetch("/StudyPlan/AddQuestion", { method: "POST" });
+                } else {
+                    document.getElementById('resultText').textContent = "❌ 回答错误";
+                    document.getElementById('resultText').className = "fw-bold text-danger";
+                }
+            } catch (err) {
+                submitBtn.disabled = false;
+                console.error("❌ 请求异常：", err);
+                alert("❌ 操作失败，请重试");
+            } finally {
+                isAdding = false;
+                //submitBtn.disabled = false;
+            }
+        };
+        document.getElementById('prevBtn').onclick = () => { currentIndex--; render(); };
+        document.getElementById('nextBtn').onclick = () => { currentIndex++; render(); };
+
+        // setTimeout(() => {
+        //     document.getElementById('jumpInput').addEventListener('input', function (e) {
+        //         this.value = this.value.replace(/[^0-9]/g, '');
+        //     });
+        //     document.getElementById('jumpBtn').onclick = jumpToQuestion;
+        //     document.getElementById('jumpInput').onkeydown = e => e.key === 'Enter' && jumpToQuestion();
+        // }, 100)
+        const jumpInput = document.getElementById('jumpInput');
+        const jumpBtn = document.getElementById('jumpBtn');
+        jumpInput.addEventListener('input', function (e) {
+            this.value = this.value.replace(/\D/g, '');
+        });
+        jumpBtn.addEventListener('click', jumpToQuestion);
+        jumpInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                jumpToQuestion();
+            }
+        });
+        function jumpToQuestion() {
+            const jumpInput = document.getElementById('jumpInput');
+            const inputVal = jumpInput.value.trim();
+
+            if (total === 0) {
+                alert("请先点击左侧题库！");
+                jumpInput.focus();
+                return;
+            }
+            if (!inputVal || isNaN(parseInt(inputVal))) {
+                alert("请输入数字题号！");
+                jumpInput.focus();
+                return;
+            }
+
+            const targetNum = parseInt(inputVal);
+            if (targetNum < 1 || targetNum > total) {
+                alert(`请输入 1~${total} 之间的题号`);
+                jumpInput.focus();
+                jumpInput.select();
+                return;
+            }
+
+            currentIndex = targetNum - 1;
+            render();
+            jumpInput.value = "";
+        }
+        // function jumpToQuestion() {
+        //     const jumpInput = document.getElementById('jumpInput');
+        //     if (total === 0) {
+        //         alert("请先点击左侧题库！");
+        //         jumpInput.focus();
+        //         return;
+        //     }
+        //     const targetNum = parseInt(jumpInput.value.trim());
+        //     if (!targetNum) {
+        //         alert("请输入数字题号！");
+        //         jumpInput.focus();
+        //         return;
+        //     }
+        //     if (targetNum < 1 || targetNum > total) {
+        //         alert(`请输入 1~${total} 之间的题号`);
+        //         jumpInput.focus();
+        //         jumpInput.select();
+        //         return;
+        //     }
+        //     currentIndex = targetNum - 1;
+        //     render();
+        //     jumpInput.value = "";
+        // }
+    });
+</script>

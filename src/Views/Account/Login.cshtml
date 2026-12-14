@@ -1,0 +1,125 @@
+﻿@{
+    ViewBag.Title = "登录/注册";
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="zh-cn">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>登录 - 学习网站</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .login-container {
+            min-height: 100vh;
+        }
+
+        .left-bg {
+            background-image: url('/images/login1.png');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .form-box {
+            max-width: 400px;
+            width: 100%;
+        }
+
+        .tab-btn {
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid login-container d-flex p-0">
+        <div class="col-6 left-bg d-none d-md-block"></div>
+        <div class="col-12 col-md-6 d-flex align-items-center justify-content-center bg-light">
+            <div class="form-box p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h3 class="mb-0">📚 乐语助人</h3>
+                    <a href="/Home/Index" class="btn btn-outline-secondary btn-sm">← 返回首页</a>
+                </div>
+
+                <div class="d-flex justify-content-center gap-4 mb-4">
+                    <h5 class="tab-btn text-primary" id="loginTab">登录</h5>
+                    <h5 class="tab-btn" id="registerTab">注册</h5>
+                </div>
+                <form id="loginForm" asp-action="Login" method="post">
+                    <div class="mb-3">
+                        <label>账号</label>
+                        <input type="text" name="Username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>密码</label>
+                        <input type="password" name="Password" class="form-control" required>
+                    </div>
+                    <button class="btn btn-primary w-100">登录</button>
+                    <p class="text-danger text-center mt-2">@ViewBag.Error</p>
+                </form>
+                <form id="registerForm" asp-action="Register" method="post" class="d-none">
+                    <div class="mb-3">
+                        <label>账号</label>
+                        <input type="text" name="Username" id="regUsername" class="form-control" required>
+                        <div id="usernameTip" class="small mt-1"></div>
+                    </div>
+                    <div class="mb-3">
+                        <label>密码</label>
+                        <input type="password" name="Password" id="regPwd" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>确认密码</label>
+                        <input type="password" id="regConfirmPwd" class="form-control" required>
+                        <div id="pwdTip" class="small mt-1 text-danger"></div>
+                    </div>
+                    <button class="btn btn-success w-100">注册</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const loginTab = document.getElementById('loginTab');
+        const registerTab = document.getElementById('registerTab');
+        const loginForm = document.getElementById('loginForm');
+        const registerForm = document.getElementById('registerForm');
+
+        registerTab.onclick = () => {
+            loginForm.classList.add('d-none');
+            registerForm.classList.remove('d-none');
+            loginTab.classList.remove('text-primary');
+            registerTab.classList.add('text-primary');
+        };
+        loginTab.onclick = () => {
+            registerForm.classList.add('d-none');
+            loginForm.classList.remove('d-none');
+            registerTab.classList.remove('text-primary');
+            loginTab.classList.add('text-primary');
+        };
+        document.getElementById('regUsername').onblur = async function () {
+            const username = this.value;
+            const tip = document.getElementById('usernameTip');
+            if (!username) return;
+
+            const res = await fetch(`/Account/CheckUsername?username=${username}`);
+            const data = await res.json();
+            if (data.exists) {
+                tip.textContent = "❌ 账号已存在";
+                tip.className = "small mt-1 text-danger";
+            } else {
+                tip.textContent = "✅ 账号可用";
+                tip.className = "small mt-1 text-success";
+            }
+        };
+        document.getElementById('regConfirmPwd').oninput = function () {
+            const pwd = document.getElementById('regPwd').value;
+            const confirmPwd = this.value;
+            const tip = document.getElementById('pwdTip');
+            if (pwd !== confirmPwd) {
+                tip.textContent = "两次密码不一致";
+            } else {
+                tip.textContent = "";
+            }
+        };
+    </script>
+</body>
+</html>

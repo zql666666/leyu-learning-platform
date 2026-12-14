@@ -1,0 +1,210 @@
+﻿@{
+    ViewData["Title"] = "一起运动";
+}
+
+<div class="container-fluid">
+    <div class="row g-4">
+        <!-- 左侧：运动功能目录（与学习笔记/错题板块样式完全一致） -->
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">🏃 运动功能目录</h5>
+                </div>
+                <div class="card-body overflow-y-auto" style="max-height: 80vh;">
+                    <div class="list-group list-group-flush">
+                        <button class="list-group-item list-group-item-action active"
+                                onclick="loadSportData()">
+                            运动数据总览
+                        </button>
+                        <button class="list-group-item list-group-item-action"
+                                onclick="alert('跑步记录')">
+                            跑步记录
+                        </button>
+                        <button class="list-group-item list-group-item-action"
+                                onclick="alert('运动打卡')">
+                            运动打卡
+                        </button>
+                        <button class="list-group-item list-group-item-action"
+                                onclick="alert('运动计划')">
+                            运动计划
+                        </button>
+                        <button class="list-group-item list-group-item-action"
+                                onclick="alert('查看全部运动记录')">
+                            查看全部运动记录
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：运动数据展示区（1:1还原手绘布局） -->
+        <div class="col-md-9">
+            <h2 class="text-primary mb-4">🏃 一起运动</h2>
+
+            <!-- 1. 今日运动数据区（手绘顶部区域） -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body p-4">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h4 class="fw-bold mb-3">今日已跑步：<span id="todayKm" class="text-primary">5.2</span> km</h4>
+                            <h5 class="text-muted mb-0">本周累积里程：<span id="weekTotalKm" class="text-success">28.5</span> km</h5>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="badge bg-success fs-5 p-3 rounded-pill">很棒 👍</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 本周里程柱状图 + 对比数据区 -->
+            <div class="row g-4 mb-4">
+                <!-- 左侧：本周里程柱状图 -->
+                <div class="col-md-7">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">📊 本周里程统计</h5>
+                            <button class="btn btn-sm btn-light" onclick="alert('查看全部运动记录')">
+                                查看全部运动记录
+                            </button>
+                        </div>
+                        <div class="card-body p-4">
+                            <canvas id="weekChart" height="250"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 右侧：相较上周数据 -->
+                <div class="col-md-5">
+                    <div class="card shadow-sm border-0 h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0">📈 相较上周</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <ul class="list-group list-group-flush">
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">速度</span>
+                                    <span class="badge bg-success fs-6">↑ 提升</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">里程</span>
+                                    <span class="badge bg-danger fs-6">↓ 下降</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold">平稳性</span>
+                                    <span class="badge bg-success fs-6">↑ 提升</span>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. 推荐运动项目区 -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">💪 向你推荐以下项目</h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-3" id="recommendItems">
+                        <!-- 推荐项目由JS动态生成 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 引入Chart.js（CDN，无需本地安装） -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script>
+    let sportChart = null;
+    // 页面加载自动获取数据
+    window.onload = async () => await loadSportData();
+
+    // 加载运动统计数据
+    async function loadSportData() {
+        // try {
+            const res = await fetch("/Sport/GetSportStats");
+            const result = await res.json();
+            if (!result.success) {
+                alert(result.msg);
+                return;
+            }
+
+            const data = result.data;
+            // 更新今日/本周里程
+            document.getElementById("todayKm").innerText = data.TodayRunKm.toFixed(1);
+            document.getElementById("weekTotalKm").innerText = data.WeekTotalKm.toFixed(1);
+
+            // 更新对比数据
+            const compare = data.CompareLastWeek;
+            const [speedBadge, kmBadge, stabilityBadge] =
+                document.querySelectorAll(".list-group-item .badge");
+
+            // 速度状态
+            speedBadge.className = `badge ${compare.SpeedUp ? "bg-success" : "bg-danger"} fs-6`;
+            speedBadge.innerText = compare.SpeedUp ? "↑ 提升" : "↓ 下降";
+            // 里程状态
+            kmBadge.className = `badge ${compare.KmDown ? "bg-danger" : "bg-success"} fs-6`;
+            kmBadge.innerText = compare.KmDown ? "↓ 下降" : "↑ 提升";
+            // 平稳性状态
+            stabilityBadge.className = `badge ${compare.StabilityUp ? "bg-success" : "bg-danger"} fs-6`;
+            stabilityBadge.innerText = compare.StabilityUp ? "↑ 提升" : "↓ 下降";
+
+            // 渲染本周柱状图
+            renderWeekChart(data.WeekDailyKm);
+            // 渲染推荐项目
+            renderRecommendItems(data.RecommendItems);
+        // } catch (err) {
+        //     console.error("加载运动数据失败：", err);
+        //     alert("加载失败，请刷新页面重试");
+        // }
+    }
+
+    // 渲染本周里程柱状图
+    function renderWeekChart(dailyKm) {
+        const ctx = document.getElementById("weekChart").getContext("2d");
+        // 销毁旧图表，避免重复渲染
+        if (sportChart) sportChart.destroy();
+
+        sportChart = new Chart(ctx, {
+            type: "bar",
+            data: {
+                labels: ["周一", "周二", "周三", "周四", "周五", "周六", "周日"],
+                datasets: [{
+                    label: "每日里程(km)",
+                    data: dailyKm,
+                    backgroundColor: "#0d6efd",
+                    borderColor: "#0a58ca",
+                    borderWidth: 1
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: true, position: "top" } },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        title: { display: true, text: "里程(km)" }
+                    }
+                }
+            }
+        });
+    }
+
+    // 渲染推荐项目按钮
+    function renderRecommendItems(items) {
+        const container = document.getElementById("recommendItems");
+        container.innerHTML = "";
+        items.forEach(item => {
+            const col = document.createElement("div");
+            col.className = "col-md-3";
+            col.innerHTML = `
+                <button class="btn btn-primary w-100 py-3 fs-5" onclick="alert('开始${item}训练')">
+                    ${item}
+                </button>
+            `;
+            container.appendChild(col);
+        });
+    }
+</script>

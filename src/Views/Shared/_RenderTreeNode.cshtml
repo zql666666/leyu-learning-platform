@@ -1,0 +1,31 @@
+﻿@using LearnWebsiteHUNNU2024TX.Models
+@model (TreeNode node, int depth)
+
+@foreach (var child in Model.node.Children)
+{
+    string nodeId = $"node_{child.Key.GetHashCode()}_{Model.depth}";
+    bool isLeaf = child.Value.Children.Count == 0;
+
+    <li class="list-group-item" style="padding-left:@(Model.depth * 15)px">
+        @if (!isLeaf)
+        {
+            <div class="d-flex justify-content-between align-items-center" data-bs-toggle="collapse" data-bs-target="#@nodeId">
+                <span class="fw-medium">@child.Key</span>
+                <i class="bi bi-chevron-right"></i>
+            </div>
+            <div class="collapse mt-2" id="@nodeId">
+                <ul class="list-group list-group-flush">
+                    <partial name="_RenderTreeNode" model="(child.Value, Model.depth + 1)" />
+                </ul>
+            </div>
+        }
+        else
+        {
+            <div class="leaf-node"
+                 data-questions='@Json.Serialize(child.Value.Questions)'
+                 style="cursor:pointer;">
+                📄 @child.Key
+            </div>
+        }
+    </li>
+}

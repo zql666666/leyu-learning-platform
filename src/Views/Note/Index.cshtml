@@ -1,0 +1,1040 @@
+﻿@* @{
+    ViewData["Title"] = "学习笔记";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    .btn-uniform {
+        padding: 0.25rem 0.5rem !important; 
+        font-size: 0.8rem !important; 
+        border-radius: 3px !important;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.2rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .btn-uniform:disabled {
+        opacity: 0.5 !important;
+        cursor: not-allowed !important;
+        pointer-events: none !important;
+    }
+    .btn-uniform.btn-primary {
+        background-color: #0d6efd;
+        color: #fff;
+    }
+    .btn-uniform.btn-light {
+        background-color: #f8f9fa;
+        color: #000;
+        border: 1px solid #dee2e6;
+    }
+    .btn-uniform.btn-danger {
+        background-color: #dc3545;
+        color: #fff;
+    }
+    .btn-uniform:hover {
+        opacity: 0.9;
+        transform: translateY(-1px);
+    }
+    .action-bar {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: nowrap;
+        width: 100%;
+    }
+    #targetFolder {
+        flex: 1;
+        min-width: 120px;
+    }
+    .folder-item, .note-file-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        gap: 0.5rem;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.2s;
+        width: 100%;
+        white-space: normal;
+        word-break: break-all;
+        border: none;
+        background: transparent;
+        margin: 0.2rem 0;
+    }
+    .folder-item.active, .note-file-item.active {
+        background-color: #0d6efd !important;
+        color: #000 !important;
+        font-weight: 500;
+    }
+    .folder-item:hover, .note-file-item:hover {
+        background-color: #e9f5ff;
+    }
+    .child-files-container {
+        padding-left: 1.5rem;
+        width: 100%;
+    }
+    .expand-icon, .folder-icon {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+    }
+    .expand-icon.collapsed {
+        transform: rotate(-90deg);
+    }
+    .hidden {
+        display: none !important;
+    }
+    .item-name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .control-bar {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: nowrap;
+    }
+    #pageNum {
+        min-width: 140px;
+        text-align: center;
+        line-height: 2.5;
+        font-weight: 500;
+        font-size: 1rem;
+        color: #fff;
+        flex-shrink: 0;
+    }
+    .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1050;
+        display: none;
+    }
+    .modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1051;
+        background: #fff;
+        border-radius: 8px;
+        width: 400px;
+        display: none;
+    }
+    .modal-header {
+        padding: 1rem;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .modal-body {
+        padding: 1rem;
+    }
+    .modal-footer {
+        padding: 1rem;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+</style>
+<div class="modal-backdrop" id="modalBackdrop"></div>
+<div class="modal" id="createFolderModal">
+    <div class="modal-header">
+        <h5 class="mb-0">新建文件夹</h5>
+        <button type="button" class="btn-close" id="closeModal"></button>
+    </div>
+    <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label">文件夹名称</label>
+            <input type="text" class="form-control" id="folderNameInput" placeholder="请输入文件夹名称">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">所属目录</label>
+            <select class="form-select" id="folderParentSelect">
+                <option value="">根目录</option>
+            </select>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn-uniform btn-light" id="cancelCreate">取消</button>
+        <button type="button" class="btn-uniform btn-primary" id="confirmCreate">确认创建</button>
+    </div>
+</div>
+<div class="container-fluid">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white d-flex flex-column gap-2">
+                    <h5 class="mb-0">📁 笔记目录</h5>
+                    <div class="action-bar">
+                        <select id="targetFolder" class="form-select form-select-sm">
+                            <option value="">根目录</option>
+                        </select>
+                        <button class="btn-uniform btn-light" id="createFolderBtn">📁 新建</button>
+                        <label class="btn-uniform btn-light mb-0">
+                            📤 上传
+                            <input id="uploadFile" type="file" class="d-none" accept=".pdf,.docx">
+                        </label>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="fileTreeContainer"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 id="noteTitle" class="mb-0 text-truncate">请选择文件</h5>
+                    <div class="control-bar" id="docControls">
+                        <button class="btn-uniform btn-light" id="btnPrev" onclick="prevPage()">上一页</button>
+                        <span id="pageNum">第 1 页 / 共 0 页</span>
+                        <button class="btn-uniform btn-light" id="btnNext" onclick="nextPage()">下一页</button>
+                        <button class="btn-uniform btn-light" id="btnZoomOut" onclick="zoomOut()">-</button>
+                        <button class="btn-uniform btn-light" id="btnZoomIn" onclick="zoomIn()">+</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="pdfContainer" class="d-none text-center">
+                        <canvas id="pdfCanvas"></canvas>
+                    </div>
+                    <div id="wordContainer" class="d-none">
+                        <div id="wordContent"></div>
+                    </div>
+                    <div id="tip" class="text-center text-muted py-5">
+                        请在左侧选择 PDF / Word 文件查看
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+    const pdfjs = window['pdfjs-dist/build/pdf'];
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    let pdfDoc = null;
+    let currentPage = 1;
+    let scale = 1.2;
+    let currentActive = null;
+    const treeContainer = document.getElementById('fileTreeContainer');
+    const targetFolderSelect = document.getElementById('targetFolder');
+    const uploadInput = document.getElementById('uploadFile');
+    const noteTitle = document.getElementById('noteTitle');
+    const pdfContainer = document.getElementById('pdfContainer');
+    const wordContainer = document.getElementById('wordContainer');
+    const tip = document.getElementById('tip');
+    const docControls = document.getElementById('docControls');
+    const pageNumText = document.getElementById('pageNum');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const createFolderModal = document.getElementById('createFolderModal');
+    const folderNameInput = document.getElementById('folderNameInput');
+    const folderParentSelect = document.getElementById('folderParentSelect');
+    const createFolderBtn = document.getElementById('createFolderBtn');
+    const confirmCreateBtn = document.getElementById('confirmCreate');
+    const cancelCreateBtn = document.getElementById('cancelCreate');
+    const closeModalBtn = document.getElementById('closeModal');
+    window.onload = async () => {
+        await loadFileTree();
+        uploadInput.addEventListener('change', uploadFile);
+        createFolderBtn.addEventListener('click', openCreateFolderModal);
+        closeModalBtn.addEventListener('click', closeCreateFolderModal);
+        cancelCreateBtn.addEventListener('click', closeCreateFolderModal);
+        confirmCreateBtn.addEventListener('click', createFolder);
+        modalBackdrop.addEventListener('click', closeCreateFolderModal);
+    };
+    async function loadFileTree() {
+        try {
+            const res = await fetch('/Note/GetNoteFiles');
+            if (!res.ok) throw new Error('加载失败');
+            const data = await res.json();
+            
+            treeContainer.innerHTML = '';
+            renderTree(data, treeContainer);
+            fillFolderSelect(data);
+        } catch (err) {
+            treeContainer.innerHTML = `<div class="text-danger p-2">加载失败：${err.message}</div>`;
+        }
+    }
+    function renderTree(items, parent, parentPath = "") {
+        items.forEach(item => {
+            const fullPath = parentPath ? `${parentPath}/${item.name}` : item.name;
+            if (item.type === 'folder') {
+                const div = document.createElement('div');
+                div.className = 'folder-item';
+                div.dataset.path = fullPath;
+                div.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:0.5rem;flex:1">
+                        <img class="expand-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDE3bC01LTVoMTB6Ii8+PC9zdmc+">
+                        <img class="folder-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEwLDRINEMtM3YxMmgxNlY0SDEweiIgZmlsbD0iI2ZjY2IxMyIvPjwvc3ZnPg==">
+                        <span class="item-name">${item.name}</span>
+                    </div>
+                    <button class="btn-uniform btn-danger" onclick="deleteFolder('${fullPath}')">删除</button>
+                `;
+                parent.appendChild(div);
+                const childContainer = document.createElement('div');
+                childContainer.className = 'child-files-container';
+                parent.appendChild(childContainer);
+                if (item.children && item.children.length > 0) {
+                    renderTree(item.children, childContainer, fullPath);
+                }
+                div.querySelector('.expand-icon').parentElement.parentElement.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setActive(div);
+                    const childEl = childContainer;
+                    const collapsed = !childEl.classList.contains('hidden');
+                    childEl.classList.toggle('hidden', collapsed);
+                    div.querySelector('.expand-icon').classList.toggle('collapsed', collapsed);
+                });
+            } else {
+                const fileDiv = document.createElement('div');
+                fileDiv.className = 'note-file-item';
+                fileDiv.dataset.path = fullPath;
+                fileDiv.dataset.type = item.fileType;
+                fileDiv.innerHTML = `
+                    <span class="item-name">${item.name}</span>
+                    <button class="btn-uniform btn-danger" onclick="deleteFile('${fullPath}')">删除</button>
+                `;
+                parent.appendChild(fileDiv);
+                fileDiv.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setActive(fileDiv);
+                    loadFile(item.name, item.fileType, fullPath);
+                });
+                if (!parentPath && !currentActive) {
+                    setActive(fileDiv);
+                    loadFile(item.name, item.fileType, fullPath);
+                }
+            }
+        });
+    }
+    function setActive(el) {
+        if (currentActive) currentActive.classList.remove('active');
+        el.classList.add('active');
+        currentActive = el;
+    }
+    function fillFolderSelect(items, parentPath = "") {
+        if (!parentPath) {
+            targetFolderSelect.innerHTML = '<option value="">根目录</option>';
+            folderParentSelect.innerHTML = '<option value="">根目录</option>';
+        }
+
+        items.forEach(item => {
+            if (item.type === 'folder') {
+                const fullPath = parentPath ? `${parentPath}/${item.name}` : item.name;
+                const opt1 = document.createElement('option');
+                opt1.value = fullPath;
+                opt1.textContent = `📂 ${item.name}`;
+                targetFolderSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = fullPath;
+                opt2.textContent = `📂 ${item.name}`;
+                folderParentSelect.appendChild(opt2);
+
+                if (item.children) fillFolderSelect(item.children, fullPath);
+            }
+        });
+    }
+    async function loadFile(name, type, path) {
+        noteTitle.textContent = name;
+        hideAll();
+
+        const url = `/note/${path.split('/').map(p => encodeURIComponent(p)).join('/')}`;
+        if (type === 'pdf') {
+            await previewPdf(url);
+        } else if (type === 'word') {
+            await previewWord(url);
+        }
+    }
+    async function previewPdf(url) {
+        pdfContainer.classList.remove('d-none');
+        docControls.classList.remove('d-none');
+        document.getElementById('btnPrev').disabled = false;
+        document.getElementById('btnNext').disabled = false;
+        document.getElementById('btnZoomOut').disabled = false;
+        document.getElementById('btnZoomIn').disabled = false;
+        const pdf = await pdfjs.getDocument(url).promise;
+        pdfDoc = pdf;
+        currentPage = 1;
+        renderPage(currentPage);
+    }
+
+    async function renderPage(num) {
+        const page = await pdfDoc.getPage(num);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.getElementById('pdfCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        await page.render({ canvasContext: ctx, viewport });
+        pageNumText.textContent = `第 ${num} 页 / 共 ${pdfDoc.numPages} 页`;
+    }
+    async function previewWord(url) {
+        wordContainer.classList.remove('d-none');
+        docControls.classList.remove('d-none');
+        document.getElementById('btnPrev').disabled = true;
+        document.getElementById('btnNext').disabled = true;
+        document.getElementById('btnZoomOut').disabled = true;
+        document.getElementById('btnZoomIn').disabled = true;
+        pageNumText.textContent = '查看文件';
+        const res = await fetch(url);
+        const buffer = await res.arrayBuffer();
+        const result = await mammoth.convertToHtml({ arrayBuffer: buffer });
+        document.getElementById('wordContent').innerHTML = result.value;
+    }
+    async function uploadFile(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('targetPath', targetFolderSelect.value);
+
+        try {
+            const res = await fetch('/Note/UploadNoteFile', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            alert(data.msg);
+            if (data.success) {
+                await loadFileTree();
+                e.target.value = '';
+            }
+        } catch (err) {
+            alert('上传失败');
+        }
+    }
+    async function deleteFile(path) {
+        if (!confirm('确定删除该文件？')) return;
+        const res = await fetch('/Note/DeleteNoteFile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `filePath=${encodeURIComponent(path)}`
+        });
+        const data = await res.json();
+        alert(data.msg);
+        await loadFileTree();
+    }
+    async function deleteFolder(path) {
+        if (!confirm('⚠️ 确定删除该文件夹？将同时删除所有子文件和子文件夹，无法恢复！')) return;
+        const res = await fetch('/Note/DeleteFolder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `folderPath=${encodeURIComponent(path)}`
+        });
+        const data = await res.json();
+        alert(data.msg);
+        await loadFileTree();
+    }
+    function openCreateFolderModal() {
+        folderNameInput.value = '';
+        modalBackdrop.style.display = 'block';
+        createFolderModal.style.display = 'block';
+        folderNameInput.focus();
+    }
+    function closeCreateFolderModal() {
+        modalBackdrop.style.display = 'none';
+        createFolderModal.style.display = 'none';
+    }
+    async function createFolder() {
+        const folderName = folderNameInput.value.trim();
+        const parentPath = folderParentSelect.value;
+
+        if (!folderName) {
+            alert('请输入文件夹名称');
+            return;
+        }
+
+        try {
+            const res = await fetch('/Note/CreateFolder', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `folderName=${encodeURIComponent(folderName)}&parentPath=${encodeURIComponent(parentPath)}`
+            });
+            const data = await res.json();
+            alert(data.msg);
+            if (data.success) {
+                closeCreateFolderModal();
+                await loadFileTree();
+            }
+        } catch (err) {
+            alert('创建失败');
+        }
+    }
+    function hideAll() {
+        pdfContainer.classList.add('d-none');
+        wordContainer.classList.add('d-none');
+        tip.classList.add('d-none');
+        docControls.classList.add('d-none');
+    }
+    async function prevPage() { if (currentPage > 1) renderPage(--currentPage); }
+    async function nextPage() { if (pdfDoc && currentPage < pdfDoc.numPages) renderPage(++currentPage); }
+    function zoomIn() { scale += 0.1; renderPage(currentPage); }
+    function zoomOut() { scale = Math.max(0.5, scale - 0.1); renderPage(currentPage); }
+</script> *@
+@{
+    ViewData["Title"] = "学习笔记";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+<style>
+    .btn-uniform {
+        padding: 0.25rem 0.5rem !important;
+        font-size: 0.8rem !important;
+        border-radius: 3px !important;
+        border: none;
+        cursor: pointer;
+        transition: all 0.2s;
+        font-weight: 500;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.2rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+
+        .btn-uniform:disabled {
+            opacity: 0.5 !important;
+            cursor: not-allowed !important;
+            pointer-events: none !important;
+        }
+
+        .btn-uniform.btn-primary {
+            background-color: #0d6efd;
+            color: #fff;
+        }
+
+        .btn-uniform.btn-light {
+            background-color: #f8f9fa;
+            color: #000;
+            border: 1px solid #dee2e6;
+        }
+
+        .btn-uniform.btn-danger {
+            background-color: #dc3545;
+            color: #fff;
+        }
+
+        .btn-uniform:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+    .action-bar {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: nowrap;
+        width: 100%;
+    }
+
+    #targetFolder {
+        flex: 1;
+        min-width: 120px;
+    }
+
+    .folder-item, .note-file-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 1rem;
+        gap: 0.5rem;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all 0.2s;
+        width: 100%;
+        white-space: normal;
+        word-break: break-all;
+        border: none;
+        background: transparent;
+        margin: 0.2rem 0;
+    }
+
+        .folder-item.active, .note-file-item.active {
+            background-color: #0d6efd !important;
+            color: #000 !important;
+            font-weight: 500;
+        }
+
+        .folder-item:hover, .note-file-item:hover {
+            background-color: #e9f5ff;
+        }
+
+    .child-files-container {
+        padding-left: 1.5rem;
+        width: 100%;
+    }
+
+    .expand-icon, .folder-icon {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+    }
+
+        .expand-icon.collapsed {
+            transform: rotate(-90deg);
+        }
+
+    .hidden {
+        display: none !important;
+    }
+
+    .item-name {
+        flex: 1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .control-bar {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+        flex-wrap: nowrap;
+    }
+
+    #pageNum {
+        min-width: 140px;
+        text-align: center;
+        line-height: 2.5;
+        font-weight: 500;
+        font-size: 1rem;
+        color: #fff;
+        flex-shrink: 0;
+    }
+
+    .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.5);
+        z-index: 1050;
+        display: none;
+    }
+
+    .modal {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        z-index: 1051;
+        background: #fff;
+        border-radius: 8px;
+        width: 400px;
+        display: none;
+    }
+
+    .modal-header {
+        padding: 1rem;
+        border-bottom: 1px solid #dee2e6;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .modal-body {
+        padding: 1rem;
+    }
+
+    .modal-footer {
+        padding: 1rem;
+        border-top: 1px solid #dee2e6;
+        display: flex;
+        justify-content: flex-end;
+        gap: 0.5rem;
+    }
+</style>
+<div class="modal-backdrop" id="modalBackdrop"></div>
+<div class="modal" id="createFolderModal">
+    <div class="modal-header">
+        <h5 class="mb-0">新建文件夹</h5>
+        <button type="button" class="btn-close" id="closeModal"></button>
+    </div>
+    <div class="modal-body">
+        <div class="mb-3">
+            <label class="form-label">文件夹名称</label>
+            <input type="text" class="form-control" id="folderNameInput" placeholder="请输入文件夹名称">
+        </div>
+        <div class="mb-3">
+            <label class="form-label">所属目录</label>
+            <select class="form-select" id="folderParentSelect">
+                <option value="">根目录</option>
+            </select>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <button type="button" class="btn-uniform btn-light" id="cancelCreate">取消</button>
+        <button type="button" class="btn-uniform btn-primary" id="confirmCreate">确认创建</button>
+    </div>
+</div>
+<div class="container-fluid">
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white d-flex flex-column gap-2">
+                    <h5 class="mb-0">📁 笔记目录</h5>
+                    <div class="action-bar">
+                        <select id="targetFolder" class="form-select form-select-sm">
+                            <option value="">根目录</option>
+                        </select>
+                        <button class="btn-uniform btn-light" id="createFolderBtn">📁 新建</button>
+                        <label class="btn-uniform btn-light mb-0">
+                            📤 上传
+                            <input id="uploadFile" type="file" class="d-none" accept=".pdf,.docx">
+                        </label>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="fileTreeContainer"></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-9">
+            <div class="card shadow-sm h-100">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 id="noteTitle" class="mb-0 text-truncate">请选择文件</h5>
+                    <div class="control-bar" id="docControls">
+                        <button class="btn-uniform btn-light" id="btnPrev" onclick="prevPage()">上一页</button>
+                        <span id="pageNum">第 1 页 / 共 0 页</span>
+                        <button class="btn-uniform btn-light" id="btnNext" onclick="nextPage()">下一页</button>
+                        <button class="btn-uniform btn-light" id="btnZoomOut" onclick="zoomOut()">-</button>
+                        <button class="btn-uniform btn-light" id="btnZoomIn" onclick="zoomIn()">+</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div id="pdfContainer" class="d-none text-center">
+                        <canvas id="pdfCanvas"></canvas>
+                    </div>
+                    <div id="wordContainer" class="d-none">
+                        <div id="wordContent"></div>
+                    </div>
+                    <div id="tip" class="text-center text-muted py-5">
+                        请在左侧选择 PDF / Word 文件查看
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<script>
+    const pdfjs = window['pdfjs-dist/build/pdf'];
+    pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
+    let pdfDoc = null;
+    let currentPage = 1;
+    let scale = 1.2;
+    let currentActive = null;
+    const treeContainer = document.getElementById('fileTreeContainer');
+    const targetFolderSelect = document.getElementById('targetFolder');
+    const uploadInput = document.getElementById('uploadFile');
+    const noteTitle = document.getElementById('noteTitle');
+    const pdfContainer = document.getElementById('pdfContainer');
+    const wordContainer = document.getElementById('wordContainer');
+    const tip = document.getElementById('tip');
+    const docControls = document.getElementById('docControls');
+    const pageNumText = document.getElementById('pageNum');
+    const modalBackdrop = document.getElementById('modalBackdrop');
+    const createFolderModal = document.getElementById('createFolderModal');
+    const folderNameInput = document.getElementById('folderNameInput');
+    const folderParentSelect = document.getElementById('folderParentSelect');
+    const createFolderBtn = document.getElementById('createFolderBtn');
+    const confirmCreateBtn = document.getElementById('confirmCreate');
+    const cancelCreateBtn = document.getElementById('cancelCreate');
+    const closeModalBtn = document.getElementById('closeModal');
+
+    window.onload = async () => {
+        await loadFileTree();
+        uploadInput.addEventListener('change', uploadFile);
+        createFolderBtn.addEventListener('click', openCreateFolderModal);
+        closeModalBtn.addEventListener('click', closeCreateFolderModal);
+        cancelCreateBtn.addEventListener('click', closeCreateFolderModal);
+        confirmCreateBtn.addEventListener('click', createFolder);
+        modalBackdrop.addEventListener('click', closeCreateFolderModal);
+    };
+
+    async function loadFileTree() {
+        try {
+            const res = await fetch('/Note/GetNoteFiles');
+            if (!res.ok) throw new Error('加载失败');
+            const data = await res.json();
+
+            treeContainer.innerHTML = '';
+            renderTree(data, treeContainer);
+            fillFolderSelect(data);
+        } catch (err) {
+            treeContainer.innerHTML = `<div class="text-danger p-2">加载失败：${err.message}</div>`;
+        }
+    }
+
+    function renderTree(items, parent) {
+        items.forEach(item => {
+            if (item.type === 'folder') {
+                const div = document.createElement('div');
+                div.className = 'folder-item';
+                div.dataset.path = item.path;
+                div.innerHTML = `
+                    <div style="display:flex;align-items:center;gap:0.5rem;flex:1">
+                        <img class="expand-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEyIDE3bC01LTVoMTB6Ii8+PC9zdmc+">
+                        <img class="folder-icon" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI+PHBhdGggZD0iTTEwLDRINEMtM3YxMmgxNlY0SDEweiIgZmlsbD0iI2ZjY2IxMyIvPjwvc3ZnPg==">
+                        <span class="item-name">${item.name}</span>
+                    </div>
+                    <button class="btn-uniform btn-danger" onclick="deleteFolder('${item.path}')">删除</button>
+                `;
+                parent.appendChild(div);
+
+                const childContainer = document.createElement('div');
+                childContainer.className = 'child-files-container';
+                parent.appendChild(childContainer);
+
+                if (item.children && item.children.length > 0) {
+                    renderTree(item.children, childContainer);
+                }
+
+                div.querySelector('.expand-icon').parentElement.parentElement.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setActive(div);
+                    const childEl = childContainer;
+                    const collapsed = !childEl.classList.contains('hidden');
+                    childEl.classList.toggle('hidden', collapsed);
+                    div.querySelector('.expand-icon').classList.toggle('collapsed', collapsed);
+                });
+            } else {
+                const fileDiv = document.createElement('div');
+                fileDiv.className = 'note-file-item';
+                fileDiv.dataset.path = item.path;
+                fileDiv.dataset.type = item.fileType;
+                fileDiv.innerHTML = `
+                    <span class="item-name">${item.name}</span>
+                    <button class="btn-uniform btn-danger" onclick="deleteFile('${item.path}')">删除</button>
+                `;
+                parent.appendChild(fileDiv);
+
+                fileDiv.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    setActive(fileDiv);
+                    loadFile(item.name, item.fileType, item.path);
+                });
+
+                if (!currentActive) {
+                    setActive(fileDiv);
+                    loadFile(item.name, item.fileType, item.path);
+                }
+            }
+        });
+    }
+
+    function setActive(el) {
+        if (currentActive) currentActive.classList.remove('active');
+        el.classList.add('active');
+        currentActive = el;
+    }
+
+    function fillFolderSelect(items) {
+        targetFolderSelect.innerHTML = '<option value="">根目录</option>';
+        folderParentSelect.innerHTML = '<option value="">根目录</option>';
+
+        function loop(items, parentPath = "") {
+            items.forEach(item => {
+                if (item.type === 'folder') {
+                    const opt1 = document.createElement('option');
+                    opt1.value = item.path;
+                    opt1.textContent = `📂 ${item.name}`;
+                    targetFolderSelect.appendChild(opt1);
+
+                    const opt2 = document.createElement('option');
+                    opt2.value = item.path;
+                    opt2.textContent = `📂 ${item.name}`;
+                    folderParentSelect.appendChild(opt2);
+
+                    if (item.children) loop(item.children, item.path);
+                }
+            });
+        }
+        loop(items);
+    }
+
+    // 修复：使用后端返回的真实路径，直接访问
+    async function loadFile(name, type, path) {
+        noteTitle.textContent = name;
+        hideAll();
+
+        // 直接用后端返回的path，不做任何拼接
+        const url = `/note/${path}`;
+        console.log("加载文件路径：", url); // 调试用，看路径是否正确
+
+        if (type === 'pdf') {
+            await previewPdf(url);
+        } else if (type === 'word') {
+            await previewWord(url);
+        }
+    }
+
+    async function previewPdf(url) {
+        pdfContainer.classList.remove('d-none');
+        docControls.classList.remove('d-none');
+        document.getElementById('btnPrev').disabled = false;
+        document.getElementById('btnNext').disabled = false;
+        document.getElementById('btnZoomOut').disabled = false;
+        document.getElementById('btnZoomIn').disabled = false;
+
+        try {
+            const pdf = await pdfjs.getDocument(url).promise;
+            pdfDoc = pdf;
+            currentPage = 1;
+            renderPage(currentPage);
+        } catch (err) {
+            alert("PDF加载失败：" + err.message);
+            hideAll();
+            tip.classList.remove('d-none');
+        }
+    }
+
+    async function renderPage(num) {
+        if (!pdfDoc) return;
+        const page = await pdfDoc.getPage(num);
+        const viewport = page.getViewport({ scale });
+        const canvas = document.getElementById('pdfCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.height = viewport.height;
+        canvas.width = viewport.width;
+        await page.render({ canvasContext: ctx, viewport });
+        pageNumText.textContent = `第 ${num} 页 / 共 ${pdfDoc.numPages} 页`;
+    }
+
+    async function previewWord(url) {
+        wordContainer.classList.remove('d-none');
+        docControls.classList.remove('d-none');
+        document.getElementById('btnPrev').disabled = true;
+        document.getElementById('btnNext').disabled = true;
+        document.getElementById('btnZoomOut').disabled = true;
+        document.getElementById('btnZoomIn').disabled = true;
+        pageNumText.textContent = '查看文件';
+
+        try {
+            const res = await fetch(url);
+            if (!res.ok) throw new Error("文件加载失败");
+            const buffer = await res.arrayBuffer();
+            const result = await mammoth.convertToHtml({ arrayBuffer: buffer });
+            document.getElementById('wordContent').innerHTML = result.value;
+        } catch (err) {
+            alert("Word加载失败：" + err.message);
+            hideAll();
+            tip.classList.remove('d-none');
+        }
+    }
+
+    async function uploadFile(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('targetPath', targetFolderSelect.value);
+
+        try {
+            const res = await fetch('/Note/UploadNoteFile', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            alert(data.msg);
+            if (data.success) {
+                await loadFileTree();
+                e.target.value = '';
+            }
+        } catch (err) {
+            alert('上传失败');
+        }
+    }
+
+    async function deleteFile(path) {
+        if (!confirm('确定删除该文件？')) return;
+        const res = await fetch('/Note/DeleteNoteFile', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `filePath=${encodeURIComponent(path)}`
+        });
+        const data = await res.json();
+        alert(data.msg);
+        await loadFileTree();
+    }
+
+    async function deleteFolder(path) {
+        if (!confirm('⚠️ 确定删除该文件夹？将同时删除所有子文件和子文件夹，无法恢复！')) return;
+        const res = await fetch('/Note/DeleteFolder', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `folderPath=${encodeURIComponent(path)}`
+        });
+        const data = await res.json();
+        alert(data.msg);
+        await loadFileTree();
+    }
+
+    function openCreateFolderModal() {
+        folderNameInput.value = '';
+        modalBackdrop.style.display = 'block';
+        createFolderModal.style.display = 'block';
+        folderNameInput.focus();
+    }
+
+    function closeCreateFolderModal() {
+        modalBackdrop.style.display = 'none';
+        createFolderModal.style.display = 'none';
+    }
+
+    async function createFolder() {
+        const folderName = folderNameInput.value.trim();
+        const parentPath = folderParentSelect.value;
+
+        if (!folderName) {
+            alert('请输入文件夹名称');
+            return;
+        }
+
+        try {
+            const res = await fetch('/Note/CreateFolder', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: `folderName=${encodeURIComponent(folderName)}&parentPath=${encodeURIComponent(parentPath)}`
+            });
+            const data = await res.json();
+            alert(data.msg);
+            if (data.success) {
+                closeCreateFolderModal();
+                await loadFileTree();
+            }
+        } catch (err) {
+            alert('创建失败');
+        }
+    }
+
+    function hideAll() {
+        pdfContainer.classList.add('d-none');
+        wordContainer.classList.add('d-none');
+        tip.classList.add('d-none');
+        docControls.classList.add('d-none');
+    }
+
+    async function prevPage() { if (currentPage > 1) renderPage(--currentPage); }
+    async function nextPage() { if (pdfDoc && currentPage < pdfDoc.numPages) renderPage(++currentPage); }
+    function zoomIn() { scale += 0.1; renderPage(currentPage); }
+    function zoomOut() { scale = Math.max(0.5, scale - 0.1); renderPage(currentPage); }
+</script>
